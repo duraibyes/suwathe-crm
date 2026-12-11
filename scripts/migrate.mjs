@@ -5,6 +5,7 @@ import pg from "pg";
 import { seedPosts } from "./blog-seed-2026-11.mjs";
 import { seedPostsB } from "./blog-seed-2026-11b.mjs";
 import { schoolShowcase } from "./blog-school-showcase-2026-11.mjs";
+import { seedPostsC } from "./blog-seed-2026-12.mjs";
 import { readFileSync } from "node:fs";
 
 const url = process.env.DATABASE_URL;
@@ -347,6 +348,21 @@ const steps = [
                  '2026-11-24', '2026-11-28', $1, $2, $3, $4, $5, $6)`,
         [x.pct_starter, x.pct_business, x.pct_ecom, x.pct_software, x.pct_school, clash.rowCount === 0],
       );
+    },
+  ],
+  [
+    "012_blog_posts_daily_to_april",
+    // 11 Dec 2026: 112 more posts, one a day – 11 Dec at 6:00 pm, then 9:00 am
+    // every day from 12 Dec 2026 to 1 Apr 2027. Skips any web address that already exists.
+    async (db) => {
+      for (const p of seedPostsC) {
+        await db.query(
+          `INSERT INTO blog_posts (slug, title, excerpt, layout, body, tags, status, published_on, publish_at, seo_title, seo_description, author)
+           VALUES ($1, $2, $3, $4, $5, $6, 'published', ($7::timestamptz AT TIME ZONE 'Asia/Kolkata')::date, $7::timestamptz, $8, $9, 'Durairaj S')
+           ON CONFLICT (slug) DO NOTHING`,
+          [p.slug, p.title, p.excerpt, p.layout, p.body.trim(), p.tags, p.at, p.seoTitle, p.seoDescription],
+        );
+      }
     },
   ],
 ];
