@@ -58,6 +58,7 @@ export async function saveLead(f: FormData) {
     contact_name: str(f, "contact_name"),
     phone,
     alt_phone: str(f, "alt_phone"),
+    email: str(f, "email")?.slice(0, 200) ?? null,
     business_type: str(f, "business_type"),
     area: str(f, "area"),
     city: str(f, "city"),
@@ -110,7 +111,9 @@ export async function saveLead(f: FormData) {
   const first = str(f, "first_note");
   if (first) await log(row!.id, user.id, str(f, "first_type") ?? "note", first);
   revalidatePath("/", "layout");
-  redirect(`/leads/${row!.id}?added=1`);
+  // "Save & send WhatsApp" opens the message picker straight away
+  const then = str(f, "then");
+  redirect(`/leads/${row!.id}?added=1${then === "whatsapp" ? "&send=whatsapp" : ""}`);
 }
 
 export async function setStatus(f: FormData) {

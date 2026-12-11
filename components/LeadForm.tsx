@@ -8,6 +8,7 @@ export type LeadFormData = Partial<{
   contact_name: string | null;
   phone: string;
   alt_phone: string | null;
+  email: string | null;
   business_type: string | null;
   area: string | null;
   city: string | null;
@@ -61,6 +62,7 @@ export default function LeadForm({
           <Field label="Contact person"><input name="contact_name" defaultValue={lead.contact_name ?? ""} className="field" /></Field>
           <Field label="Phone *"><input name="phone" required inputMode="tel" defaultValue={lead.phone ?? ""} className="field" placeholder="98765 43210" /></Field>
           <Field label="Other phone"><input name="alt_phone" inputMode="tel" defaultValue={lead.alt_phone ?? ""} className="field" /></Field>
+          <Field label="Email" wide><input name="email" type="email" inputMode="email" autoComplete="off" defaultValue={lead.email ?? ""} className="field" placeholder="For sending quotes and details by email" /></Field>
           <Field label="Business type">
             <select name="business_type" defaultValue={lead.business_type ?? ""} className="field">
               <option value="">Choose…</option>
@@ -143,6 +145,11 @@ export default function LeadForm({
 
       <div className="sticky bottom-20 z-10 flex gap-3 md:bottom-4">
         <button className="btn flex-1 py-3.5 text-base shadow-lg shadow-brand/25">{isNew ? "Save lead" : "Save changes"}</button>
+        {isNew && (
+          <button name="then" value="whatsapp" className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-wa px-4 py-3.5 text-base font-bold text-white shadow-lg shadow-wa/25">
+            Save &amp; send WhatsApp
+          </button>
+        )}
       </div>
     </form>
   );

@@ -8,6 +8,8 @@ Built with Next.js 16, Tailwind CSS 4 and PostgreSQL (Neon).
 
 - **Today screen**: overdue and today's follow-ups, meetings this week, renewals due in 30 days, money received and balance to collect, pipeline counts.
 - **Leads**: business, contact, phone, type, area, source, referral, interest, quoted and final price, status, next follow-up, meeting time, notes. Search by name, phone or area; filter by status and source. Duplicate phone warning.
+- **Send message**: on a lead, tap **Send message**, choose WhatsApp, SMS or Email, tap a ready-made template and it's filled in with the lead's name, business, prices, offer and so on. Change anything, then send. Each send is noted in the lead's history. **Save & send WhatsApp** on Add lead does it straight after saving.
+- **Message templates** (Account → Message templates; admins edit): name, topic, language (English / Tamil), title, text, short SMS version, photos, a link, and the greeting and sign-off that go on every message. Prices come from Website → Packages so they match the website.
 - **Lead page**: one-tap call / WhatsApp, quick follow-up buttons (tomorrow, 3 days, 1 week, 1 month, 3 months), status buttons, "What happened?" log with full history.
 - **Money**: deal amount, payments (project or renewal), balance.
 - **Renewals**: domain, hosting, care plan etc. with due dates; "Renewed" records the payment and moves the date forward one cycle.
@@ -26,6 +28,12 @@ Edits suwathetechsolutions.com without touching code:
 The website reads `/api/public/site-content` (public: packages, offers, published posts only) every hour, or straight away when **Publish changes now** is pressed. For that button, add a `GITHUB_DISPATCH_TOKEN` environment variable in Vercel: a fine-grained GitHub token for `duraibyes/suwathe-website` with **Contents: Read and write**.
 
 Sign in with the mobile number (username or mobile number both work).
+
+## Message templates: photos and email
+
+- WhatsApp and SMS can't carry photos inside a link message, so a template with photos adds a link to its photo page (`/p/<id>`, public, no lead details). WhatsApp shows the first photo as the link preview. On a phone, **Send the photos too** shares the photo files to WhatsApp as well.
+- Email: by default **Open mail app** opens the phone's mail app with the text (and the photo link); **Copy with photos** copies the email with photos to paste into Gmail.
+- To send emails with photos straight from the CRM, add in Vercel: `RESEND_API_KEY` (from resend.com, after verifying the suwathetechsolutions.com domain there), `EMAIL_FROM` (e.g. `Suwathe Tech Solutions <info@suwathetechsolutions.com>`) and optionally `EMAIL_REPLY_TO`. A **Send email now** button then appears.
 
 ## Deploy on Vercel + Neon (one time)
 

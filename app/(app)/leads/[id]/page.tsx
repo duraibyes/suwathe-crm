@@ -8,12 +8,16 @@ import { addPayment, addRenewal, deleteActivity, deletePayment, logActivity, ren
 import { ACTIVITY_TYPES, PAYMENT_MODES, RENEWAL_ITEMS, STATUSES, WEBSITE_STATUS, activityType, source } from "@/lib/constants";
 import { addMonths, dateTime, daysFromToday, inr, niceDate, relative, todayISO } from "@/lib/format";
 import { CallButtons, StatusPill } from "@/components/ui";
+import SendMessage from "@/components/SendMessage";
+import { businessVars, getMessageSettings, getTemplates, leadVars, siteOrigin } from "@/lib/messages-server";
+import { emailReady } from "@/app/message-actions";
+import type { Channel } from "@/lib/messages";
 
 export const metadata: Metadata = { title: "Lead" };
 export const dynamic = "force-dynamic";
 
 type Lead = {
-  id: number; business_name: string; contact_name: string | null; phone: string; alt_phone: string | null; business_type: string | null;
+  id: number; business_name: string; contact_name: string | null; phone: string; alt_phone: string | null; email: string | null; business_type: string | null;
   area: string | null; city: string | null; website_status: string | null; current_website: string | null; source: string | null;
   referred_by_lead_id: number | null; referred_by_name: string | null; referral_reward: number | null; referral_reward_paid: boolean;
   interest: string | null; quoted_amount: number | null; deal_amount: number | null; status: string; next_follow_up: string | null;
@@ -23,7 +27,7 @@ type Lead = {
 
 const FOLLOW = [["+1", "Tomorrow"], ["+3", "3 days"], ["+7", "1 week"], ["+30", "1 month"], ["+90", "3 months"]];
 
-export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ added?: string; error?: string }> }) {
+export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ added?: string; error?: string; send?: string }> }) {
   const user = await requireUser();
   const id = parseInt((await params).id, 10);
   if (!id) notFound();
@@ -31,7 +35,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const today = todayISO();
 
-  const [lead, acts, payments, renewals, referred] = await Promise.all([
+  const [lead, acts, payments, renewals, referred, templates, msgSettings, origin, canSendEmail] = await Promise.all([
     one<Lead>(
       `SELECT l.*, u.name AS assigned_name, r.business_name AS referrer_name FROM leads l
          LEFT JOIN users u ON u.id = l.assigned_to LEFT JOIN leads r ON r.id = l.referred_by_lead_id WHERE l.id = $1`,
@@ -50,6 +54,10 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       "SELECT id, business_name, status, referral_reward, referral_reward_paid FROM leads WHERE referred_by_lead_id = $1 ORDER BY created_at DESC",
       [id],
     ),
+    getTemplates(true),
+    getMessageSettings(),
+    siteOrigin(),
+    emailReady(),
   ]);
   if (!lead) notFound();
 
@@ -59,10 +67,12 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const fuDays = daysFromToday(lead.next_follow_up);
   const closed = lead.status === "won" || lead.status === "lost";
   const back = `/leads/${id}`;
+  const vars = { ...(await businessVars(msgSettings)), ...leadVars(lead, user.name, balance) };
+  const autoSend = (["whatsapp", "sms", "email"] as const).find((c) => c === sp.send) as Channel | undefined;
 
   return (
     <div className="space-y-5">
-      {sp.added && <p className="rounded-2xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-800">Lead saved. Set a follow-up date so you don't forget them.</p>}
+      {sp.added && <p className="rounded-2xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-800">Lead saved. {autoSend ? "Pick a message to send them." : "Set a follow-up date so you don't forget them."}</p>}
 
       {/* Header */}
       <section className="card p-4 sm:p-5">
@@ -74,8 +84,11 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             </div>
             <p className="mt-1 text-muted">{[lead.contact_name, lead.business_type, [lead.area, lead.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</p>
             <p className="mt-1 font-semibold">{lead.phone}{lead.alt_phone ? ` · ${lead.alt_phone}` : ""}</p>
+            {lead.email && <p className="mt-0.5 break-all text-sm text-muted">{lead.email}</p>}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SendMessage leadId={id} business={lead.business_name} phone={lead.phone} email={lead.email} vars={vars} templates={templates}
+              settings={msgSettings} origin={origin} canSendEmail={canSendEmail} canEdit={user.role === "admin"} autoOpen={autoSend ?? null} />
             <CallButtons phone={lead.phone} name={lead.contact_name} from={user.name} />
             <Link href={`/leads/${id}/edit`} className="btn-ghost py-2 text-sm">Edit</Link>
           </div>
@@ -164,12 +177,12 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <ol className="mt-3 space-y-0">
             {acts.map((a, i) => {
               const t = activityType(a.type);
-              const system = ["status", "followup", "payment", "renewal"].includes(a.type);
+              const system = ["status", "followup", "payment", "renewal", "message"].includes(a.type);
               return (
                 <li key={a.id} className="relative flex gap-3 pb-4">
                   {i < acts.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%-1.5rem)] w-px bg-line" aria-hidden="true" />}
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm ${system ? "bg-slate-100" : "bg-brand-soft"}`} aria-hidden="true">
-                    {a.type === "status" ? "🔄" : a.type === "followup" ? "📅" : a.type === "payment" ? "💰" : a.type === "renewal" ? "♻️" : t.icon}
+                    {a.type === "message" ? "📨" : a.type === "status" ? "🔄" : a.type === "followup" ? "📅" : a.type === "payment" ? "💰" : a.type === "renewal" ? "♻️" : t.icon}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className={`whitespace-pre-line ${system ? "text-sm text-muted" : ""}`}>{a.summary}</p>

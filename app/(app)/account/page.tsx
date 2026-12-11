@@ -12,6 +12,7 @@ export default async function AccountPage() {
     <div className="space-y-4">
       <PageTitle title="Account" sub={`${user.name} · @${user.username} · ${user.role === "admin" ? "Admin" : "Staff"}`} />
       <ul className="card divide-y divide-line overflow-hidden">
+        <li><Link href="/templates" className="flex items-center justify-between px-4 py-4 font-semibold">Message templates: WhatsApp, SMS & email <span className="text-muted">→</span></Link></li>
         {user.role === "admin" && (
           <li><Link href="/website" className="flex items-center justify-between px-4 py-4 font-semibold">Website: prices, offers & blog <span className="text-muted">→</span></Link></li>
         )}

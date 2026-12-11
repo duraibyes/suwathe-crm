@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// Quick check only: no session cookie → go to login. Every page and action
+// Quick check only: no session cookie → go to login. /p/<id> (template photo pages) is public. Every page and action
 // still verifies the session against the database (see lib/auth.ts).
 export function proxy(request: NextRequest) {
   if (!request.cookies.has("crm_session")) {
@@ -10,5 +10,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/public/|_next/|manifest.webmanifest|icon|apple-icon|favicon|logo-mark).*)"],
+  matcher: ["/((?!login|api/public/|p/|_next/|manifest.webmanifest|icon|apple-icon|favicon|logo-mark).*)"],
 };

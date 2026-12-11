@@ -6,6 +6,7 @@ import { seedPosts } from "./blog-seed-2026-11.mjs";
 import { seedPostsB } from "./blog-seed-2026-11b.mjs";
 import { schoolShowcase } from "./blog-school-showcase-2026-11.mjs";
 import { seedPostsC } from "./blog-seed-2026-12.mjs";
+import { messageSettings, messageTemplates } from "./message-templates-seed.mjs";
 import { readFileSync } from "node:fs";
 
 const url = process.env.DATABASE_URL;
@@ -361,6 +362,52 @@ const steps = [
            VALUES ($1, $2, $3, $4, $5, $6, 'published', ($7::timestamptz AT TIME ZONE 'Asia/Kolkata')::date, $7::timestamptz, $8, $9, 'Durairaj S')
            ON CONFLICT (slug) DO NOTHING`,
           [p.slug, p.title, p.excerpt, p.layout, p.body.trim(), p.tags, p.at, p.seoTitle, p.seoDescription],
+        );
+      }
+    },
+  ],
+  [
+    "013_message_templates",
+    // 11 Dec 2026: ready-made WhatsApp / SMS / email messages for leads, a common
+    // header and footer for every message, and an email address on each lead.
+    async (db) => {
+      await db.query(`
+        ALTER TABLE leads ADD COLUMN IF NOT EXISTS email TEXT;
+        CREATE TABLE message_templates (
+          id SERIAL PRIMARY KEY,
+          name TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'General',
+          lang TEXT NOT NULL DEFAULT 'en',
+          channels TEXT[] NOT NULL DEFAULT '{whatsapp,sms,email}',
+          subject TEXT NOT NULL DEFAULT '',
+          title TEXT NOT NULL DEFAULT '',
+          body TEXT NOT NULL DEFAULT '',
+          sms_body TEXT NOT NULL DEFAULT '',
+          images JSONB NOT NULL DEFAULT '[]',
+          link_url TEXT NOT NULL DEFAULT '',
+          link_label TEXT NOT NULL DEFAULT '',
+          use_header BOOLEAN NOT NULL DEFAULT TRUE,
+          use_footer BOOLEAN NOT NULL DEFAULT TRUE,
+          active BOOLEAN NOT NULL DEFAULT TRUE,
+          sort INT NOT NULL DEFAULT 100,
+          updated_by INT REFERENCES users(id) ON DELETE SET NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE TABLE IF NOT EXISTS app_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL DEFAULT '',
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+      `);
+      for (const [k, v] of Object.entries(messageSettings)) {
+        await db.query("INSERT INTO app_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING", [k, v]);
+      }
+      for (const t of messageTemplates) {
+        await db.query(
+          `INSERT INTO message_templates (name, category, lang, subject, title, body, sms_body, link_url, link_label, sort)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [t.name, t.category, t.lang, t.subject, t.title, t.body.trim(), t.sms_body, t.link_url, t.link_label, t.sort],
         );
       }
     },
