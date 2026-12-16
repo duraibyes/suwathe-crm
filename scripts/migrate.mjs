@@ -6,6 +6,7 @@ import { seedPosts } from "./blog-seed-2026-11.mjs";
 import { seedPostsB } from "./blog-seed-2026-11b.mjs";
 import { schoolShowcase } from "./blog-school-showcase-2026-11.mjs";
 import { seedPostsC } from "./blog-seed-2026-12.mjs";
+import { labPosts } from "./blog-lab-2026-12.mjs";
 import { readFileSync } from "node:fs";
 
 const url = process.env.DATABASE_URL;
@@ -361,6 +362,24 @@ const steps = [
            VALUES ($1, $2, $3, $4, $5, $6, 'published', ($7::timestamptz AT TIME ZONE 'Asia/Kolkata')::date, $7::timestamptz, $8, $9, 'Durairaj S')
            ON CONFLICT (slug) DO NOTHING`,
           [p.slug, p.title, p.excerpt, p.layout, p.body.trim(), p.tags, p.at, p.seoTitle, p.seoDescription],
+        );
+      }
+    },
+  ],
+  [
+    "013_ai_lab_posts",
+    // 16 Dec 2026: "AI Lab" interactive posts (layout "lab"): episode 1 goes live today,
+    // then every Wednesday, Friday and Sunday at 1:00 pm until 10 Feb 2027. Covers and clips
+    // are in the website repo (public/lab/<slug>/). Skips any web address that already exists.
+    async (db) => {
+      await db.query("ALTER TABLE blog_posts DROP CONSTRAINT IF EXISTS blog_posts_layout_check");
+      await db.query("ALTER TABLE blog_posts ADD CONSTRAINT blog_posts_layout_check CHECK (layout IN ('classic', 'magazine', 'guide', 'showcase', 'lab'))");
+      for (const p of labPosts) {
+        await db.query(
+          `INSERT INTO blog_posts (slug, title, excerpt, cover_url, cover_alt, layout, body, tags, status, published_on, publish_at, seo_title, seo_description, author)
+           VALUES ($1, $2, $3, $4, $5, 'lab', $6, $7, 'published', ($8::timestamptz AT TIME ZONE 'Asia/Kolkata')::date, $8::timestamptz, $9, $10, 'Durairaj S')
+           ON CONFLICT (slug) DO NOTHING`,
+          [p.slug, p.title, p.excerpt, p.cover, p.coverAlt, p.body.trim(), p.tags, p.at, p.seoTitle, p.seoDescription],
         );
       }
     },

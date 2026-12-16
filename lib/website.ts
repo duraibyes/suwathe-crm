@@ -17,6 +17,7 @@ export const LAYOUTS = [
   { id: "magazine", en: "Magazine", desc: "Big photo with the title over it, and a side panel with a call to action." },
   { id: "guide", en: "Step-by-step guide", desc: "Numbered sections with a table of contents. Best for how-to posts." },
   { id: "showcase", en: "Zig-zag showcase", desc: "Photos and text side by side, swapping sides each section. Best for posts with several photos." },
+  { id: "lab", en: "AI Lab (interactive)", desc: "Dark hero with a looping clip, chapters and interactive blocks (```lab). The blocks come alive on the website only; see docs/ai-lab-blocks.md in the website repo." },
 ] as const;
 
 /** A photo attached to a post (stored in blog_media). */

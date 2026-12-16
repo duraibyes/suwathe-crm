@@ -44,6 +44,16 @@ function LayoutThumb({ id }: { id: string }) {
           </g>);
         })}
       </>)}
+      {id === "lab" && (<>
+        <rect x="0" y="0" width="120" height="30" fill="#071b3d" />
+        <rect x="8" y="8" width="44" height="5" rx="2" fill="#22c4f4" />
+        <rect x="8" y="17" width="34" height="3" rx="1.5" fill="#fff" opacity="0.6" />
+        <rect x="70" y="5" width="42" height="21" rx="3" fill={d} />
+        <polygon points="88,11 88,20 96,15.5" fill="#fff" />
+        <rect x="8" y="38" width="104" height="16" rx="4" fill="#fff" stroke={b} />
+        {[0, 1, 2, 3].map((i) => <rect key={i} x={12 + i * 25} y="42" width="21" height="8" rx="2" fill={i === 1 ? d : b} />)}
+        {[60, 66, 72].map((y) => <rect key={y} x="8" y={y} width={y === 66 ? 90 : 100} height="3" rx="1.5" fill={b} />)}
+      </>)}
       {id === "guide" && (<>
         <rect x="8" y="8" width="26" height="40" rx="3" fill={b} opacity="0.7" />
         {[14, 22, 30, 38].map((y) => <rect key={y} x="12" y={y} width="18" height="3" rx="1.5" fill={d} />)}
