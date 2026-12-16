@@ -8,6 +8,7 @@ import { schoolShowcase } from "./blog-school-showcase-2026-11.mjs";
 import { seedPostsC } from "./blog-seed-2026-12.mjs";
 import { labPosts } from "./blog-lab-2026-12.mjs";
 import { labEp1 } from "./blog-lab-2026-12-ep1.mjs";
+import { blogCovers } from "./blog-covers-2026-12.mjs";
 import { readFileSync } from "node:fs";
 
 const url = process.env.DATABASE_URL;
@@ -392,6 +393,18 @@ const steps = [
     async (db) => {
       const first = labPosts.find((p) => p.slug === labEp1.slug);
       await db.query("UPDATE blog_posts SET body = $2, updated_at = now() WHERE slug = $1 AND body = $3", [labEp1.slug, labEp1.body.trim(), first.body.trim()]);
+    },
+  ],
+  [
+    "015_blog_covers",
+    // 16 Dec 2026: a made-for-us cover picture (with the Suwathe logo) for every post that has none.
+    async (db) => {
+      for (const c of blogCovers) {
+        await db.query(
+          "UPDATE blog_posts SET cover_url = $2, cover_alt = $3 WHERE slug = $1 AND (cover_url IS NULL OR cover_url = '')",
+          [c.slug, `https://suwathetechsolutions.com/blog-covers/${c.slug}.jpg`, c.alt],
+        );
+      }
     },
   ],
 ];
