@@ -7,6 +7,7 @@ import { seedPostsB } from "./blog-seed-2026-11b.mjs";
 import { schoolShowcase } from "./blog-school-showcase-2026-11.mjs";
 import { seedPostsC } from "./blog-seed-2026-12.mjs";
 import { labPosts } from "./blog-lab-2026-12.mjs";
+import { labEp1 } from "./blog-lab-2026-12-ep1.mjs";
 import { readFileSync } from "node:fs";
 
 const url = process.env.DATABASE_URL;
@@ -382,6 +383,15 @@ const steps = [
           [p.slug, p.title, p.excerpt, p.cover, p.coverAlt, p.body.trim(), p.tags, p.at, p.seoTitle, p.seoDescription],
         );
       }
+    },
+  ],
+  [
+    "014_ai_lab_ep1_autocomplete",
+    // 16 Dec 2026: AI Lab episode 1 gets a new chapter on autocomplete in real software
+    // (school, medical shop, online shop, CRM, chatbot). Only if the post still has its first text.
+    async (db) => {
+      const first = labPosts.find((p) => p.slug === labEp1.slug);
+      await db.query("UPDATE blog_posts SET body = $2, updated_at = now() WHERE slug = $1 AND body = $3", [labEp1.slug, labEp1.body.trim(), first.body.trim()]);
     },
   ],
 ];
